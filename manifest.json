@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Claude 本地对话预览器",
+  "version": "1.0.0",
+  "description": "仅读取本地导出的 JSON 文件用于沉浸式展示。所有解析与渲染均在浏览器本地完成，绝不会将任何数据上传至服务器，完全保障您的隐私与数据安全。",
+  "action": {
+    "default_title": "打开 Claude 预览器"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [],
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  }
+}

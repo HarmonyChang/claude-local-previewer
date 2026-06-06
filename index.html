@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Local Chat Previewer</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="assets/github-markdown.min.css">
+    <link rel="stylesheet" href="assets/atom-one-light.min.css">
+
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #333;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+        }
+        
+        /* 顶部控制栏 */
+        .header {
+            background: #fff;
+            padding: 15px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left, .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .header h2 { margin: 0; font-size: 1.2rem; }
+        
+        /* 表单控件样式 */
+        .control-select, .file-upload input {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            background: #fafafa;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+        }
+        .control-select:hover { border-color: #40a9ff; }
+
+        /* 主体内容区 */
+        .app-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 左侧目录树 */
+        .sidebar {
+            width: 300px;
+            background: #ffffff;
+            border-right: 1px solid #e8e8e8;
+            overflow-y: auto; 
+            padding: 10px 0;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+        .sidebar-item:hover { background-color: #f9f9f9; }
+        .sidebar-item.active {
+            background-color: #e6f7ff;
+            border-right: 3px solid #1890ff;
+        }
+        .conv-name { font-weight: 600; font-size: 0.95rem; margin-bottom: 6px; color: #1f2937; }
+        /* 【优化项1】侧边栏时间样式 */
+        .conv-time { font-size: 0.75rem; color: #8c8c8c; }
+
+        /* 右侧阅读区 */
+        .main-content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto; 
+            background: #f8f8f6; 
+        }
+        
+        /* 【优化项2】阅读容器基础样式与过渡动画 */
+        .content-container {
+            margin: 0 auto;
+            background: #f8f8f6; 
+            padding: 40px;
+            border-radius: 8px;
+            min-height: 80vh;
+            transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* 平滑的宽度切换动画 */
+        }
+        
+        /* 三种宽度模式类 */
+        .width-standard { max-width: 900px; }
+        .width-relaxed { max-width: 1350px; }
+        .width-full { max-width: 98%; padding-left: 20px; padding-right: 20px;}
+
+        .empty-state { text-align: center; color: #999; margin-top: 100px; }
+
+        /* 气泡样式 */
+        .chat-block { margin-bottom: 24px; padding: 20px; border-radius: 8px; }
+        .role-human { background-color: #eaebeb; border-left: 4px solid #9ca3af; } 
+        .role-assistant { background-color: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+        
+        /* 姓名与时间组合样式 */
+        .role-header { margin-bottom: 12px; display: flex; align-items: baseline; gap: 10px; }
+        .role-name { font-weight: 600; color: #4b5563; font-size: 0.9em; margin: 0; }
+        /* 【优化项1】正文对话时间样式（淡化） */
+        .msg-time { font-size: 0.75em; color: #a1a1aa; font-weight: normal; }
+
+        /* 代码块与行内代码 */
+        .markdown-body pre {
+            background-color: #f4f5f7 !important; 
+            border: 1px solid #d1d5db !important; 
+            border-radius: 8px !important;
+            padding: 16px !important;
+        }
+        .markdown-body pre code {
+            font-family: 'Source Code Pro', Consolas, monospace !important;
+            font-size: 14px !important;
+            line-height: 1.6 !important;
+            background-color: transparent !important;
+        }
+        .markdown-body code:not(pre code) {
+            font-family: 'Source Code Pro', Consolas, monospace !important;
+            font-size: 13.5px !important;
+            background-color: rgba(27, 31, 35, 0.06) !important;
+            padding: 0.2em 0.4em !important;
+            border-radius: 4px !important;
+            color: #d73a49; 
+        }
+
+        /* 表格全宽显示 */
+        .markdown-body table {
+            width: 100% !important;
+            display: table !important; 
+            table-layout: auto;
+            margin-top: 16px;
+            margin-bottom: 16px;
+        }
+        .markdown-body table th, .markdown-body table td {
+            word-break: break-word; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-left">
+            <h2>Claude Chat Previewer</h2>
+        </div>
+        <div class="header-right">
+            <select id="layoutSelect" class="control-select">
+                <option value="width-standard">阅读宽度：标准 (900px)</option>
+                <option value="width-relaxed">阅读宽度：宽松 (1350px)</option>
+                <option value="width-full">阅读宽度：全屏拉满</option>
+            </select>
+            <div class="file-upload">
+                <input type="file" id="fileInput" accept=".json">
+            </div>
+        </div>
+    </div>
+    
+    <div class="app-body">
+        <div class="sidebar" id="sidebar">
+            <div class="empty-state" style="margin-top: 50px; font-size: 0.9em;">
+                👈 请先选择 JSON 文件
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="content-container width-standard" id="output">
+                <div class="empty-state">等待选择对话...</div>
+            </div>
+        </div>
+    </div>
+
+<script src="assets/markdown-it.min.js"></script>
+<script src="assets/highlight.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
